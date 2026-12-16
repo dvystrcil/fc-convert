@@ -1,0 +1,5 @@
+# vt350 commit whose platform/freecad/{stl2solid,meshcheck}.py this converter runs (GPL-3.0-or-later).
+# Move it with bin/fetch-platform.sh --bump <commit>; CI and the image build fetch exactly this commit.
+repo=https://github.com/dvystrcil/vt350
+commit=e53e0731ba52ace24b7a6e60d8092956c9134963
+files=platform/freecad/stl2solid.py platform/freecad/meshcheck.py
