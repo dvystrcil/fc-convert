@@ -1,0 +1,67 @@
+# Tests: the HTTP API against a stub (tests/test_server.py) and the real conversion through FreeCAD
+# (tests/test_freecad.py), with FreeCAD 26.3 from the official AppImage, sha256-checked: the same release and
+# checksum as the image's base (gpu-batch-docker's Dockerfile). The FreeCAD tests exist only when
+# FC_CONVERT_FREECADCMD is set, so this run checks the test count: a missing FreeCAD fails here, not passes quietly.
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  FREECAD_VERSION: "26.3"
+  FREECAD_SHA256: e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2
+  EXPECT_TESTS: "19"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch vt350's converter at platform.lock's commit
+        run: bin/fetch-platform.sh
+
+      - name: Cache the FreeCAD AppImage
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/freecad/FreeCAD.AppImage
+          key: freecad-${{ env.FREECAD_SHA256 }}
+
+      - name: Download FreeCAD
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          mkdir -p ~/freecad
+          curl -fsSL -o ~/freecad/FreeCAD.AppImage \
+            "https://github.com/FreeCAD/FreeCAD/releases/download/${FREECAD_VERSION}/FreeCAD_${FREECAD_VERSION}-Linux-x86_64.AppImage"
+
+      - name: Check and extract FreeCAD
+        run: |
+          set -eu
+          cd ~/freecad
+          echo "${FREECAD_SHA256}  FreeCAD.AppImage" | sha256sum -c -
+          chmod +x FreeCAD.AppImage
+          ./FreeCAD.AppImage --appimage-extract >/dev/null
+          printf '#!/bin/sh\nexec %s/squashfs-root/AppRun freecadcmd "$@"\n' "$HOME/freecad" > freecadcmd
+          chmod +x freecadcmd
+          ./freecadcmd --version
+
+      - name: Tests
+        env:
+          FC_CONVERT_FREECADCMD: /home/runner/freecad/freecadcmd
+        run: |
+          set -eu
+          python3 -m unittest discover -s tests -v > tests.out 2>&1 || { cat tests.out; exit 1; }
+          cat tests.out
+          grep -q "^Ran ${EXPECT_TESTS} tests " tests.out \
+            || { echo "::error::expected ${EXPECT_TESTS} tests (are the FreeCAD tests defined?)"; exit 1; }
+          grep -qx "OK" tests.out || { echo "::error::not a plain OK (skips or failures)"; exit 1; }
