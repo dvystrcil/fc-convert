@@ -1,0 +1,3 @@
+platform/
+__pycache__/
+*.pyc
