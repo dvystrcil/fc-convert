@@ -9,7 +9,7 @@
 # FROM the batch lane's FreeCAD image (FreeCAD 26.3, the official AppImage, sha256-pinned and extracted; uid 1000):
 # the same FreeCAD the vt350 tests and the lane use. It also carries xvfb, Fasteners and the batch runner, which
 # this does not need; a slimmer base is a later step. Override BASE to pull through another registry name.
-ARG BASE=harbor.sirddail.net/ai/gpu-batch-freecad:0.0.49@sha256:dc0593c039957bb8a9f13d9039c3fdbaf50122f2e50ca88fd7b100be95da5b3f
+ARG BASE=harbor.sirddail.net/ai/gpu-batch-freecad:0.0.54@sha256:a447dc1e58c4aa32443583f8e5ee8d439bc26ddb2d76f6a6a676a95522e25b9a
 FROM ${BASE}
 
 USER root
