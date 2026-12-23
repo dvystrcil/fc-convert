@@ -22,7 +22,13 @@ got=$(git -C "$tmp" rev-parse FETCH_HEAD)
 rm -rf platform
 for f in $files; do
   mkdir -p "$(dirname "$f")"
-  git -C "$tmp" show "FETCH_HEAD:$f" > "$f"
+  # A path can be a link to another file in vt350 (vt350#465); `git show` would write the link's text. Follow it.
+  # The answer is "<sha> blob <size>"; a missing file, or a link to nothing or out of the repository, says so instead.
+  found=$(echo "FETCH_HEAD:$f" | git -C "$tmp" cat-file --batch-check --follow-symlinks | head -n 1)
+  case "$found" in
+    *" blob "*) git -C "$tmp" cat-file blob "${found%% *}" > "$f" ;;
+    *) echo "fetch-platform: $f at $commit is not a file, or a link that leads to none in vt350 (git: $found)" >&2; exit 1 ;;
+  esac
 done
 echo "$commit" > platform/COMMIT
 echo "fetch-platform: vt350 $commit -> platform/ ($files)"

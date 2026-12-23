@@ -93,12 +93,12 @@ fc-viewer. Never expose fc-convert to the internet: fc-viewer's public mode offe
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -v                                 # the API against a stub: no FreeCAD
+python3 -m unittest discover -s tests -v                                 # the API against a stub, the fetch script: no FreeCAD
 FC_CONVERT_FREECADCMD=<freecadcmd> python3 -m unittest discover -s tests -v   # + the real conversion
 bin/smoke.sh <image>                                                     # the image, run the way the pod runs it
 ```
 
-CI ([`test.yaml`](.github/workflows/test.yaml)) runs both test files with FreeCAD 26.3 from the official AppImage.
+CI ([`test.yaml`](.github/workflows/test.yaml)) runs all tests with FreeCAD 26.3 from the official AppImage.
 It checks the test count, because the FreeCAD tests are only defined when FreeCAD is there.
 
 ## Updating the converter
