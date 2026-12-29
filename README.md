@@ -20,7 +20,8 @@ flowchart LR
 
 The conversion is vt350's
 [`platform/freecad/stl2solid.py`](https://github.com/dvystrcil/vt350/blob/main/platform/freecad/stl2solid.py),
-fetched at the commit pinned in [`platform.lock`](platform.lock). It works in four steps:
+with the mesh check of [Print Preflight](https://github.com/dvystrcil/fc-print-preflight). Both are fetched at the commits pinned in
+[`platform.lock`](platform.lock). It works in four steps:
 
 1. It checks the mesh: closed, manifold, and not crossing itself. With `repair=1` it first removes duplicates and
    crossing triangles, and fills small holes (up to 10 edges). A bigger opening is a real gap, so it is not patched.
@@ -65,7 +66,7 @@ cut to letters, digits, `.`, `_` and `-`.
 ## Run it
 
 ```sh
-bin/fetch-platform.sh                       # vt350's converter at platform.lock's commit, into platform/
+bin/fetch-platform.sh                       # the converter and the mesh check at platform.lock's commits, into platform/
 docker build -t fc-convert .
 docker run --rm -p 8645:8645 --read-only --tmpfs /tmp fc-convert
 curl --data-binary @part.stl -o part.zip "http://localhost:8645/convert?name=part"
@@ -103,7 +104,8 @@ It checks the test count, because the FreeCAD tests are only defined when FreeCA
 
 ## Updating the converter
 
-`bin/fetch-platform.sh --bump <vt350 commit>` moves the pin and fetches. Open a PR: CI runs the tests on the new code.
+`bin/fetch-platform.sh --bump vt350 <commit>` moves the pin and fetches; `--bump fc-print-preflight <commit>` moves the mesh check's.
+vt350 names the oldest Print Preflight it takes, and the converter refuses an older one, so move both if it says so. Open a PR: CI runs the tests on the new code.
 The image is built and deployed from [fc-viewer-deploy](https://github.com/dvystrcil/fc-viewer-deploy).
 
 ## Licence

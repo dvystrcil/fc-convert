@@ -9,7 +9,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-class FetchPlatform(unittest.TestCase):
+class Repositories(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
@@ -40,6 +40,8 @@ class FetchPlatform(unittest.TestCase):
         with open(os.path.join(self.here, path)) as f:
             return f.read()
 
+
+class FetchPlatform(Repositories):
     def test_a_plain_file_comes_as_it_is(self):
         self.write("platform/freecad/mesh.py", "code = 1\n")
         r = self.fetch()
@@ -67,6 +69,50 @@ class FetchPlatform(unittest.TestCase):
         r = self.fetch()
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("platform/freecad/mesh.py", r.stderr)
+
+
+class TwoSources(Repositories):
+    """platform.lock can name more than one repository: a block for each, starting at its repo= line."""
+    def setUp(self):
+        super().setUp()
+        self.write("platform/freecad/mesh.py", "first\n")
+        self.first, self.src = self.src, os.path.join(os.path.dirname(self.src), "second")
+        os.makedirs(os.path.join(self.src, "pkg"))
+        self.write("pkg/check.py", "second\n")
+        self.shas = {}
+        for src in (self.first, self.src):
+            self.src = src
+            self.git("init", "-q"); self.git("add", "."); self.git("commit", "-q", "-m", "x")
+            self.shas[os.path.basename(src)] = self.git("rev-parse", "HEAD")
+        self.lock()
+
+    def lock(self):
+        with open(os.path.join(self.here, "platform.lock"), "w") as f:
+            f.write(f"# note\nrepo=file://{self.first}\ncommit={self.shas['src']}\nfiles=platform/freecad/mesh.py\n\n"
+                    f"repo=file://{self.src}\ncommit={self.shas['second']}\ninto=platform/other\nfiles=pkg/check.py\n")
+
+    def run_it(self, *args):
+        return subprocess.run(["sh", os.path.join(self.here, "bin/fetch-platform.sh"), *args], capture_output=True, text=True)
+
+    def test_each_source_brings_its_files(self):
+        r = self.run_it()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.got(), self.got("platform/other/pkg/check.py")), ("first\n", "second\n"))
+        self.assertEqual(self.got("platform/COMMIT").split(), [self.shas["src"], self.shas["second"]])
+
+    def test_bump_moves_only_the_named_source(self):
+        self.write("pkg/check.py", "newer\n"); self.git("commit", "-qam", "y"); new = self.git("rev-parse", "HEAD")
+        r = self.run_it("--bump", "second", new)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.got(), self.got("platform/other/pkg/check.py")), ("first\n", "newer\n"))
+        self.assertIn(self.shas["src"], self.got("platform.lock"))
+
+    def test_bump_refuses_a_source_that_is_not_there(self):
+        before = self.got("platform.lock")
+        r = self.run_it("--bump", "third", "a" * 40)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("third", r.stderr)
+        self.assertEqual(self.got("platform.lock"), before)
 
 
 if __name__ == "__main__":
