@@ -1,5 +1,11 @@
-# vt350 commit whose platform/freecad/{stl2solid,meshcheck}.py this converter runs (GPL-3.0-or-later).
-# Move it with bin/fetch-platform.sh --bump <commit>; CI and the image build fetch exactly this commit.
+# What the converter runs, each source at a fixed commit (both GPL-3.0-or-later). CI and the image build fetch exactly these.
+# Move one with bin/fetch-platform.sh --bump <vt350 or fc-print-preflight> <commit>. `into` is the folder its files go into.
 repo=https://github.com/dvystrcil/vt350
-commit=e53e0731ba52ace24b7a6e60d8092956c9134963
-files=platform/freecad/stl2solid.py platform/freecad/meshcheck.py
+commit=d98e968492ca929600bbdf2bbf00f439c8fa2f97
+files=platform/freecad/stl2solid.py platform/freecad/preflight.py platform/chain/preflight-release.json
+
+# Print Preflight: the mesh check. Release 0.8.0
+repo=https://github.com/dvystrcil/fc-print-preflight
+commit=121eaa78e66f5b4b7b7776747a27960b7db46077
+into=platform/print-preflight
+files=package.xml print_preflight/__init__.py print_preflight/chain/__init__.py print_preflight/chain/meshcheck.py

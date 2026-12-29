@@ -4,7 +4,8 @@
 #
 #   FCC_IN=<part.stl> FCC_OUT=<dir> FCC_STEM=<name> freecadcmd convert_fc.py
 #   optional: FCC_REPAIR=1  FCC_REFINE=0  FCC_SCALE=1000  FCC_MAX_FACETS=200000
-#   PLATFORM_FREECAD=<dir holding vt350's stl2solid.py + meshcheck.py> (default: ./platform/freecad beside this file)
+#   PLATFORM_FREECAD=<vt350's platform/freecad> (default: ./platform/freecad beside this file, and Print Preflight, whose
+#   mesh check stl2solid.py uses, from ./platform/print-preflight; PRINT_PREFLIGHT names another folder)
 #
 # The conversion is vt350's platform/freecad/stl2solid.py (pinned by platform.lock): it refuses a mesh that is not
 # closed, manifold and free of self-crossings, sews one face per triangle into a solid, merges coplanar triangles,
@@ -15,6 +16,7 @@
 import json, os, re, sys, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+if "PLATFORM_FREECAD" not in os.environ: os.environ.setdefault("PRINT_PREFLIGHT", os.path.join(HERE, "platform", "print-preflight"))
 sys.path.insert(0, os.environ.get("PLATFORM_FREECAD", os.path.join(HERE, "platform", "freecad")))
 
 

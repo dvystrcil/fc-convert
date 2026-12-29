@@ -15,7 +15,7 @@ permissions:
 env:
   FREECAD_VERSION: "26.3"
   FREECAD_SHA256: e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2
-  EXPECT_TESTS: "23"
+  EXPECT_TESTS: "26"
 
 jobs:
   test:
@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch vt350's converter at platform.lock's commit
+      - name: Fetch vt350's converter and Print Preflight's mesh check, at platform.lock's commits
         run: bin/fetch-platform.sh
 
       - name: Cache the FreeCAD AppImage

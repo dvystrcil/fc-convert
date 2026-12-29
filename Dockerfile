@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # fc-convert: STL -> checked solid (.FCStd + .step) over HTTP (server.py), on FreeCAD.
 #
-#   bin/fetch-platform.sh                    # vt350's stl2solid.py + meshcheck.py at platform.lock's commit
+#   bin/fetch-platform.sh                    # vt350's converter + Print Preflight's mesh check, at platform.lock's commits
 #   docker build -t fc-convert .
 #   docker run --rm -p 8645:8645 --read-only --tmpfs /tmp fc-convert
 #   bin/smoke.sh fc-convert                  # the start-up check the deploy build runs
@@ -17,8 +17,9 @@ WORKDIR /app
 COPY LICENSE server.py convert_fc.py platform.lock /app/
 COPY platform/ /app/platform/
 RUN set -eu; \
-    test -s /app/platform/freecad/stl2solid.py; test -s /app/platform/freecad/meshcheck.py; \
-    grep -qx "$(sed -n 's/^commit=//p' /app/platform.lock)" /app/platform/COMMIT; \
+    test -s /app/platform/freecad/stl2solid.py; \
+    test -s /app/platform/print-preflight/print_preflight/chain/meshcheck.py; \
+    test "$(sed -n 's/^commit=//p' /app/platform.lock)" = "$(cat /app/platform/COMMIT)"; \
     chmod -R a+rX /app
 
 # HOME: FreeCAD writes its user config at start; server.py points HOME at each request's own temp directory, and
